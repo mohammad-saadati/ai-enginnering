@@ -1,0 +1,27 @@
+# Research Engine — Cursor Rules
+
+## Architecture
+- LangGraph cyclic state machine: Analyst → Search → Critic → (loop or HITL) → Report
+- All agent outputs MUST use Pydantic models via `structured_output_enforcer`
+- State is immutable per node; return partial state updates only
+
+## LLM Usage
+- Prefer `gemini-2.0-flash` for agent loops (cost/latency); `gemini-2.0-pro` for final reports
+- Enable prompt caching: reuse system prompts as static prefixes across turns
+- Always pass `response_schema` / `with_structured_output` — never parse free-form JSON
+
+## Code Style
+- Type hints on all public functions
+- Async where LangGraph supports it; sync wrappers for CLI
+- No secrets in code; use `Settings` from `config.py`
+
+## Testing & Evaluation
+- Run `research-engine evaluate` after graph changes
+- Target: Faithfulness ≥ 0.8, Answer Relevance ≥ 0.8 on golden set
+
+## File Layout
+- `schemas/` — Pydantic models only
+- `agents/` — single-responsibility agent nodes
+- `graph/` — LangGraph wiring and routing
+- `rag/` — ingestion, retrieval, re-ranking
+- `evaluation/` — Ragas + Phoenix tracing
